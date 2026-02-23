@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id        String     @id @default(cuid())
+  name      String     @unique
+
+  parentId  String?
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children  Category[] @relation("CategoryTree")
+
+  // Rehber ilişkileri
+  guidesAsCategory    Guide[] @relation("GuideCategory")
+  guidesAsSubcategory Guide[] @relation("GuideSubcategory")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([parentId])
+}
+
+model Guide {
+  id          String      @id @default(cuid())
+  title       String
+  slug        String      @unique
+  product     String?
+  summary     String?
+
+  // ✅ Yeni yapı (DB kategori)
+  categoryId    String?
+  category      Category? @relation("GuideCategory", fields: [categoryId], references: [id], onDelete: SetNull)
+
+  subcategoryId String?
+  subcategory   Category? @relation("GuideSubcategory", fields: [subcategoryId], references: [id], onDelete: SetNull)
+
+  steps       GuideStep[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([categoryId])
+  @@index([subcategoryId])
+}
+
+model GuideStep {
+  id          String   @id @default(cuid())
+  guideId     String
+  guide       Guide    @relation(fields: [guideId], references: [id], onDelete: Cascade)
+  stepOrder   Int
+  title       String
+  description String?
+  gifUrl      String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([guideId, stepOrder])
+  @@index([guideId])
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  role         String   @default("admin")
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
